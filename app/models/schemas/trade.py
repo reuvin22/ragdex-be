@@ -15,6 +15,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.schemas.checklist import MAX_CHECKLIST_ITEMS, ItemId, unique_ids
+
 #: An image in the bucket, as ``<folder>/<uid>/<random>.<ext>``.
 #:
 #: Deliberately narrow rather than "anything without a colon". This is the
@@ -134,6 +136,8 @@ class TradeBase(BaseModel):
     complied_entry: Compliance = ""
     complied_exit: Compliance = ""
     complied_management: Compliance = ""
+    #: Ids of the per-trade checklist items ticked before entry.
+    checklist: list[ItemId] = Field(default_factory=list, max_length=MAX_CHECKLIST_ITEMS)
     emotion_before: str = _short_text()
     emotion_during: str = _short_text()
     mistakes: list[str] = Field(default_factory=list, max_length=20)
@@ -147,6 +151,11 @@ class TradeBase(BaseModel):
         cleaned = [tag.strip()[:60] for tag in tags if tag.strip()]
         # Order-preserving de-duplication: a repeated tag is noise, not data.
         return list(dict.fromkeys(cleaned))
+
+    @field_validator("checklist")
+    @classmethod
+    def _unique_checks(cls, ids: list[str]) -> list[str]:
+        return unique_ids(ids) or []
 
     @field_validator("sessions")
     @classmethod
@@ -202,10 +211,16 @@ class TradeUpdate(BaseModel):
     complied_entry: Compliance | None = None
     complied_exit: Compliance | None = None
     complied_management: Compliance | None = None
+    checklist: list[ItemId] | None = Field(default=None, max_length=MAX_CHECKLIST_ITEMS)
     emotion_before: str | None = Field(default=None, max_length=120)
     emotion_during: str | None = Field(default=None, max_length=120)
     mistakes: list[str] | None = Field(default=None, max_length=20)
     notes: str | None = Field(default=None, max_length=2_000)
+
+    @field_validator("checklist")
+    @classmethod
+    def _unique_checks(cls, ids: list[str] | None) -> list[str] | None:
+        return unique_ids(ids)
 
     @field_validator("sessions")
     @classmethod

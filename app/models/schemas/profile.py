@@ -8,6 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.schemas.checklist import MAX_CHECKLIST_ITEMS, ChecklistItem
+
 AccountType = Literal["student", "coach", "individual"]
 #: "free" is the default tier: the journal and the figures computed from it.
 PlanId = Literal["free", "individual", "coach"]
@@ -161,6 +163,19 @@ class ProfileUpdate(BaseModel):
     journal_accounts: list[str] | None = Field(
         default=None, max_length=MAX_JOURNAL_ACCOUNTS
     )
+    #: The trader's own checklist, replaced whole on every save.
+    checklist: list[ChecklistItem] | None = Field(
+        default=None, max_length=MAX_CHECKLIST_ITEMS
+    )
+
+    @field_validator("checklist")
+    @classmethod
+    def _unique_items(
+        cls, items: list[ChecklistItem] | None
+    ) -> list[ChecklistItem] | None:
+        if items is None:
+            return None
+        return list({item.id: item for item in items}.values())
 
     @field_validator("prop_firms", "journal_accounts")
     @classmethod
@@ -200,6 +215,7 @@ class Profile(BaseModel):
     prop_firms: list[str] = Field(default_factory=list)
     prop_payouts: list[PropPayout] = Field(default_factory=list)
     journal_accounts: list[str] = Field(default_factory=list)
+    checklist: list[ChecklistItem] = Field(default_factory=list)
     plan: PlanId = "free"
     plan_since: datetime | None = None
     created_at: datetime | None = None

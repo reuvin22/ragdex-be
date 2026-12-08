@@ -134,6 +134,11 @@ def insights_collection(uid: str) -> Any:
     return profile_doc(uid).collection("insights")
 
 
+def checklist_days_collection(uid: str) -> Any:
+    """Daily checklist ticks, one document per date, keyed by the date."""
+    return profile_doc(uid).collection("checklist-days")
+
+
 def conversation_doc(uid: str) -> Any:
     """One trader's coach conversation.
 

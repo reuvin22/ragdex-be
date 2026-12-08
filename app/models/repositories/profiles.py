@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from app.core.errors import NotFoundError
 from app.core.security import CurrentUser
 from app.db.firestore import profile_doc
+from app.models.schemas.checklist import ChecklistItem
 from app.models.schemas.profile import (
     PlanId,
     Profile,
@@ -56,6 +57,7 @@ _FIELDS = {
     "prop_firms": "propFirms",
     "prop_payouts": "propPayouts",
     "journal_accounts": "journalAccounts",
+    "checklist": "checklist",
 }
 
 
@@ -145,6 +147,7 @@ def _to_profile(uid: str, data: dict[str, Any]) -> Profile:
         prop_accounts=_prop_accounts_of(data),
         prop_firms=[name for name in data.get("propFirms", []) if isinstance(name, str)],
         prop_payouts=_rows_of(data, "propPayouts", PropPayout),
+        checklist=_rows_of(data, "checklist", ChecklistItem),
         journal_accounts=[
             name for name in data.get("journalAccounts", []) if isinstance(name, str)
         ],

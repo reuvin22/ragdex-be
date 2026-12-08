@@ -12,6 +12,7 @@ from app.controllers.v1 import (
     auth,
     brokers,
     chat,
+    checklist,
     coach,
     community,
     competition,
@@ -29,6 +30,7 @@ api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(profile.router)
 api_router.include_router(trades.router)
+api_router.include_router(checklist.router)
 api_router.include_router(coach.router)
 api_router.include_router(insights.router)
 api_router.include_router(market.router)
