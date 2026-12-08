@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 from pydantic import BaseModel, ValidationError
 
+from app.core.config import get_settings
 from app.core.errors import NotFoundError
 from app.core.security import CurrentUser
 from app.db.firestore import profile_doc
@@ -234,7 +235,11 @@ def is_confirmed(uid: str) -> bool:
     Distinct from Firebase's email_verified, which Google sets by itself
     for an account that signed in through it. This flag is the one the app
     gates on, so a Google sign-in is held at the door like any other.
+
+    Always true while confirmation is switched off in settings.
     """
+    if not get_settings().require_email_confirmation:
+        return True
     snapshot = profile_doc(uid).get()
     if not snapshot.exists:
         return False

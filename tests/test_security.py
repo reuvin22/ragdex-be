@@ -165,3 +165,15 @@ def test_error_envelope_never_leaks_internals(app, monkeypatch) -> None:
     assert "password" not in body
     assert "RuntimeError" not in body
     assert response.json()["error"]["code"] == "internal_error"
+
+
+def test_confirmation_switched_off_lets_every_account_in(monkeypatch) -> None:
+    from app.core.config import get_settings
+    from app.models.repositories import profiles
+
+    def no_read(uid):
+        raise AssertionError("the profile should not be read")
+
+    monkeypatch.setattr(profiles, "profile_doc", no_read)
+    monkeypatch.setattr(get_settings(), "require_email_confirmation", False)
+    assert profiles.is_confirmed("anyone") is True

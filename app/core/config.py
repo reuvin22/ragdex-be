@@ -118,6 +118,11 @@ class Settings(BaseSettings):
     brevo_api_key: SecretStr | None = None
     brevo_sender_email: str = ""
     brevo_sender_name: str = "RagDex"
+    #: Off for now: a correct email and password (or a Google sign-in) is
+    #: enough to get in, every account counts as confirmed, and the gate
+    #: screen that sends the verification email never appears. Set
+    #: REQUIRE_EMAIL_CONFIRMATION=true to hold new accounts at the door again.
+    require_email_confirmation: bool = False
 
     # -- OpenRouter --------------------------------------------------------
     openrouter_api_key: SecretStr | None = None
