@@ -151,3 +151,9 @@ def test_a_trade_keeps_one_read_per_timeframe() -> None:
     # A stored row that no longer validates costs that row only.
     rows = _reads_of({"timeframeReads": [*stored, {"timeframe": "2H", "picks": ["x"]}]})
     assert [read.timeframe for read in rows] == ["4H", "15m"]
+
+
+def test_five_minutes_sits_between_fifteen_and_one() -> None:
+    update = ProfileUpdate(timeframe_strategy={"timeframes": ["1m", "5m", "15m"]})
+    assert update.timeframe_strategy is not None
+    assert update.timeframe_strategy.timeframes == ["15m", "5m", "1m"]

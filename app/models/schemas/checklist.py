@@ -32,8 +32,8 @@ class ChecklistItem(BaseModel):
 
 
 #: The charts a trader reads top-down, highest first.
-Timeframe = Literal["1D", "4H", "1H", "30m", "15m", "1m"]
-TIMEFRAMES: tuple[Timeframe, ...] = ("1D", "4H", "1H", "30m", "15m", "1m")
+Timeframe = Literal["1D", "4H", "1H", "30m", "15m", "5m", "1m"]
+TIMEFRAMES: tuple[Timeframe, ...] = ("1D", "4H", "1H", "30m", "15m", "5m", "1m")
 
 #: What a timeframe can be read as, or a checklist item seen on it.
 Pick = Annotated[str, Field(min_length=1, max_length=80)]
