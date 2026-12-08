@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 #: What one tick covers. A setup condition — a fair value gap, an inverse FVG —
 #: is checked for each trade; preparation — pre-market analysis, daily bias,
@@ -56,13 +56,33 @@ def _unique_text(values: Any) -> Any:
     return list(kept.values())
 
 
+Options = Annotated[list[Pick], Field(max_length=MAX_TIMEFRAME_OPTIONS)]
+
+
 class TimeframeStrategy(BaseModel):
-    """Which timeframes the trader reads, and the reads they choose from."""
+    """Which timeframes the trader reads, and what each one can be read as.
+
+    Per timeframe, because each answers a different question: 4H the bias,
+    1H the trend, 15m the entry. A timeframe with no list of its own gets the
+    client's defaults; an empty list means the trader cleared it.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     timeframes: list[Timeframe] = Field(default_factory=list, max_length=len(TIMEFRAMES))
-    options: list[Pick] = Field(default_factory=list, max_length=MAX_TIMEFRAME_OPTIONS)
+    options: dict[Timeframe, Options] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _shared_list_to_each(cls, data: Any) -> Any:
+        """The first version kept one list for every timeframe. Read as that
+        list on each chosen timeframe, so a saved setup is not lost."""
+        if isinstance(data, dict) and isinstance(data.get("options"), list):
+            shared = data["options"]
+            chosen = data.get("timeframes") or []
+            per_timeframe = {tf: list(shared) for tf in chosen} if shared else {}
+            data = {**data, "options": per_timeframe}
+        return data
 
     @field_validator("timeframes")
     @classmethod
@@ -73,7 +93,9 @@ class TimeframeStrategy(BaseModel):
     @field_validator("options", mode="before")
     @classmethod
     def _unique_options(cls, values: Any) -> Any:
-        return _unique_text(values)
+        if not isinstance(values, dict):
+            return values
+        return {tf: _unique_text(options) for tf, options in values.items()}
 
 
 class TimeframeRead(BaseModel):

@@ -94,18 +94,40 @@ def test_a_strategy_keeps_timeframes_highest_first() -> None:
     update = ProfileUpdate(
         timeframe_strategy={
             "timeframes": ["15m", "1D", "4H"],
-            "options": [" Bullish bias ", "bullish bias", "Long", ""],
+            "options": {
+                "4H": [" Bullish bias ", "bullish bias", "Bearish bias", ""],
+                "1H": ["Uptrend", "Downtrend"],
+                "15m": [],
+            },
         }
     )
     strategy = update.timeframe_strategy
     assert strategy is not None
     assert strategy.timeframes == ["1D", "4H", "15m"]
-    assert strategy.options == ["Bullish bias", "Long"]
+    # Each timeframe keeps its own list; a cleared one stays cleared.
+    assert strategy.options == {
+        "4H": ["Bullish bias", "Bearish bias"],
+        "1H": ["Uptrend", "Downtrend"],
+        "15m": [],
+    }
+
+
+def test_a_shared_list_from_the_first_version_is_kept_per_timeframe() -> None:
+    from app.models.repositories.profiles import _strategy_of
+
+    stored = {
+        "timeframeStrategy": {"timeframes": ["4H", "15m"], "options": ["Long", "Short"]}
+    }
+    strategy = _strategy_of(stored)
+    assert strategy.options == {"4H": ["Long", "Short"], "15m": ["Long", "Short"]}
+    # No shared list saved means no lists: the client's defaults apply.
+    cleared = {"timeframeStrategy": {"timeframes": ["4H"], "options": []}}
+    assert _strategy_of(cleared).options == {}
 
 
 def test_a_timeframe_outside_the_list_is_refused() -> None:
     with pytest.raises(ValidationError):
-        ProfileUpdate(timeframe_strategy={"timeframes": ["2H"], "options": []})
+        ProfileUpdate(timeframe_strategy={"timeframes": ["2H"], "options": {}})
 
 
 def test_a_trade_keeps_one_read_per_timeframe() -> None:
