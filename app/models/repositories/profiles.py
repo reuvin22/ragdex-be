@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.errors import NotFoundError
 from app.core.security import CurrentUser
 from app.db.firestore import profile_doc
-from app.models.schemas.checklist import ChecklistItem
+from app.models.schemas.checklist import ChecklistItem, TimeframeStrategy
 from app.models.schemas.profile import (
     PlanId,
     Profile,
@@ -59,6 +59,7 @@ _FIELDS = {
     "prop_payouts": "propPayouts",
     "journal_accounts": "journalAccounts",
     "checklist": "checklist",
+    "timeframe_strategy": "timeframeStrategy",
 }
 
 
@@ -79,6 +80,13 @@ def _rows_of(data: dict[str, Any], key: str, model: type[Row]) -> list[Row]:
         except ValidationError:
             continue
     return kept
+
+
+def _strategy_of(data: dict[str, Any]) -> TimeframeStrategy:
+    try:
+        return TimeframeStrategy.model_validate(data.get("timeframeStrategy") or {})
+    except ValidationError:
+        return TimeframeStrategy()
 
 
 def _prop_accounts_of(data: dict[str, Any]) -> list[PropAccount]:
@@ -149,6 +157,7 @@ def _to_profile(uid: str, data: dict[str, Any]) -> Profile:
         prop_firms=[name for name in data.get("propFirms", []) if isinstance(name, str)],
         prop_payouts=_rows_of(data, "propPayouts", PropPayout),
         checklist=_rows_of(data, "checklist", ChecklistItem),
+        timeframe_strategy=_strategy_of(data),
         journal_accounts=[
             name for name in data.get("journalAccounts", []) if isinstance(name, str)
         ],

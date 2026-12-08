@@ -88,3 +88,44 @@ def test_a_backwards_range_is_refused(client, verified_user) -> None:
         "/api/v1/checklist/days", params={"since": "2026-12-08", "until": "2026-12-01"}
     )
     assert response.status_code == 422
+
+
+def test_a_strategy_keeps_timeframes_highest_first() -> None:
+    update = ProfileUpdate(
+        timeframe_strategy={
+            "timeframes": ["15m", "1D", "4H"],
+            "options": [" Bullish bias ", "bullish bias", "Long", ""],
+        }
+    )
+    strategy = update.timeframe_strategy
+    assert strategy is not None
+    assert strategy.timeframes == ["1D", "4H", "15m"]
+    assert strategy.options == ["Bullish bias", "Long"]
+
+
+def test_a_timeframe_outside_the_list_is_refused() -> None:
+    with pytest.raises(ValidationError):
+        ProfileUpdate(timeframe_strategy={"timeframes": ["2H"], "options": []})
+
+
+def test_a_trade_keeps_one_read_per_timeframe() -> None:
+    from app.models.repositories.trades import _SEALED, _reads_of, _to_document
+
+    trade = TradeCreate(
+        ticker="NQ",
+        direction="Long",
+        timeframe_reads=[
+            {"timeframe": "15m", "picks": ["FVG", "fvg", "Long"]},
+            {"timeframe": "4H", "picks": ["Bullish bias"]},
+            {"timeframe": "1H", "picks": []},
+        ],
+    )
+    stored = _to_document(trade, partial=False)["timeframeReads"]
+    assert stored == [
+        {"timeframe": "4H", "picks": ["Bullish bias"]},
+        {"timeframe": "15m", "picks": ["FVG", "Long"]},
+    ]
+    assert "timeframeReads" in _SEALED
+    # A stored row that no longer validates costs that row only.
+    rows = _reads_of({"timeframeReads": [*stored, {"timeframe": "2H", "picks": ["x"]}]})
+    assert [read.timeframe for read in rows] == ["4H", "15m"]

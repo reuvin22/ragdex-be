@@ -15,7 +15,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.schemas.checklist import MAX_CHECKLIST_ITEMS, ItemId, unique_ids
+from app.models.schemas.checklist import (
+    MAX_CHECKLIST_ITEMS,
+    TIMEFRAMES,
+    ItemId,
+    TimeframeRead,
+    unique_ids,
+    unique_reads,
+)
 
 #: An image in the bucket, as ``<folder>/<uid>/<random>.<ext>``.
 #:
@@ -138,6 +145,10 @@ class TradeBase(BaseModel):
     complied_management: Compliance = ""
     #: Ids of the per-trade checklist items ticked before entry.
     checklist: list[ItemId] = Field(default_factory=list, max_length=MAX_CHECKLIST_ITEMS)
+    #: Top-down analysis: what each timeframe showed before entry.
+    timeframe_reads: list[TimeframeRead] = Field(
+        default_factory=list, max_length=len(TIMEFRAMES)
+    )
     emotion_before: str = _short_text()
     emotion_during: str = _short_text()
     mistakes: list[str] = Field(default_factory=list, max_length=20)
@@ -156,6 +167,11 @@ class TradeBase(BaseModel):
     @classmethod
     def _unique_checks(cls, ids: list[str]) -> list[str]:
         return unique_ids(ids) or []
+
+    @field_validator("timeframe_reads")
+    @classmethod
+    def _one_per_timeframe(cls, reads: list[TimeframeRead]) -> list[TimeframeRead]:
+        return unique_reads(reads) or []
 
     @field_validator("sessions")
     @classmethod
@@ -212,6 +228,9 @@ class TradeUpdate(BaseModel):
     complied_exit: Compliance | None = None
     complied_management: Compliance | None = None
     checklist: list[ItemId] | None = Field(default=None, max_length=MAX_CHECKLIST_ITEMS)
+    timeframe_reads: list[TimeframeRead] | None = Field(
+        default=None, max_length=len(TIMEFRAMES)
+    )
     emotion_before: str | None = Field(default=None, max_length=120)
     emotion_during: str | None = Field(default=None, max_length=120)
     mistakes: list[str] | None = Field(default=None, max_length=20)
@@ -221,6 +240,13 @@ class TradeUpdate(BaseModel):
     @classmethod
     def _unique_checks(cls, ids: list[str] | None) -> list[str] | None:
         return unique_ids(ids)
+
+    @field_validator("timeframe_reads")
+    @classmethod
+    def _one_per_timeframe(
+        cls, reads: list[TimeframeRead] | None
+    ) -> list[TimeframeRead] | None:
+        return unique_reads(reads)
 
     @field_validator("sessions")
     @classmethod

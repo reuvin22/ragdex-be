@@ -8,7 +8,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.schemas.checklist import MAX_CHECKLIST_ITEMS, ChecklistItem
+from app.models.schemas.checklist import (
+    MAX_CHECKLIST_ITEMS,
+    ChecklistItem,
+    TimeframeStrategy,
+)
 
 AccountType = Literal["student", "coach", "individual"]
 #: "free" is the default tier: the journal and the figures computed from it.
@@ -167,6 +171,7 @@ class ProfileUpdate(BaseModel):
     checklist: list[ChecklistItem] | None = Field(
         default=None, max_length=MAX_CHECKLIST_ITEMS
     )
+    timeframe_strategy: TimeframeStrategy | None = None
 
     @field_validator("checklist")
     @classmethod
@@ -216,6 +221,7 @@ class Profile(BaseModel):
     prop_payouts: list[PropPayout] = Field(default_factory=list)
     journal_accounts: list[str] = Field(default_factory=list)
     checklist: list[ChecklistItem] = Field(default_factory=list)
+    timeframe_strategy: TimeframeStrategy = Field(default_factory=TimeframeStrategy)
     plan: PlanId = "free"
     plan_since: datetime | None = None
     created_at: datetime | None = None

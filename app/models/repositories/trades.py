@@ -20,10 +20,12 @@ from google.cloud.firestore_v1 import (
     FieldFilter,
     Query,
 )
+from pydantic import ValidationError
 
 from app.core.crypto import seal_fields, unseal_fields
 from app.core.errors import AppError, NotFoundError
 from app.db.firestore import get_client, journal_collection
+from app.models.schemas.checklist import TimeframeRead
 from app.models.schemas.trade import Trade, TradeCreate, TradeUpdate, TradingSession
 
 MAX_PAGE_SIZE = 200
@@ -91,6 +93,7 @@ _SEALED = frozenset(
         "compliedExit",
         "compliedManagement",
         "checklist",
+        "timeframeReads",
         "emotionBefore",
         "emotionDuring",
         "mistakes",
@@ -153,6 +156,17 @@ def _screenshots_of(data: dict[str, Any]) -> list[str]:
     return [entry for entry in candidates if isinstance(entry, str) and entry]
 
 
+def _reads_of(data: dict[str, Any]) -> list[TimeframeRead]:
+    """Stored timeframe reads, skipping any that no longer validate."""
+    reads: list[TimeframeRead] = []
+    for row in data.get("timeframeReads") or []:
+        try:
+            reads.append(TimeframeRead.model_validate(row))
+        except ValidationError:
+            continue
+    return reads
+
+
 def _to_trade(snapshot: DocumentSnapshot) -> Trade:
     data = _readable(snapshot)
     return Trade(
@@ -176,6 +190,7 @@ def _to_trade(snapshot: DocumentSnapshot) -> Trade:
         complied_exit=data.get("compliedExit", ""),
         complied_management=data.get("compliedManagement", ""),
         checklist=[str(item) for item in data.get("checklist", [])],
+        timeframe_reads=_reads_of(data),
         emotion_before=data.get("emotionBefore", ""),
         emotion_during=data.get("emotionDuring", ""),
         mistakes=list(data.get("mistakes", [])),
@@ -215,6 +230,7 @@ def _to_document(payload: TradeCreate | TradeUpdate, *, partial: bool) -> dict[s
         "complied_exit": "compliedExit",
         "complied_management": "compliedManagement",
         "checklist": "checklist",
+        "timeframe_reads": "timeframeReads",
         "emotion_before": "emotionBefore",
         "emotion_during": "emotionDuring",
         "mistakes": "mistakes",
